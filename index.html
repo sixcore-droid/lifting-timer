@@ -50,7 +50,11 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .s.cur{border-left-color:var(--rest);background:var(--panel)}
 .s .r{font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
 .note{font-size:13px;color:var(--mute)}
-.hide{display:none}
+.hide{display:none!important}
+.where{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase}
+.prow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.prow .pn{font-weight:600;flex:1;min-width:140px}.prow .tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-left:8px;font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.tabs .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#daybox select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px}#daybox .pick{align-items:center}
 #now{padding:12px 14px;gap:8px}.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.rbox{text-align:right;flex:none}
 #now .count{font-size:46px;line-height:1}#now .big{font-size:44px;align-self:center;margin-right:auto}#now .row{align-items:flex-end;gap:12px}#now .step input{width:70px;font-size:22px;padding:6px 4px}#now .step button{height:38px;width:36px}
 @media (max-width:480px){#now .count{font-size:38px}#now .big{font-size:36px;flex-basis:100%}#now .step input{width:60px}}
@@ -68,16 +72,11 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="main">
   <div class="bar">
-    <label class="lab" for="week">Week</label><select id="week"></select>
-    <label class="lab" for="day">Day</label><select id="day"></select>
+    <div class="where" id="where"></div>
     <span class="grow"></span>
-    <button class="btn sm" id="newprog">New program</button>
-    <button class="btn sm" id="prev">Preview weeks</button>
-    <button class="btn sm" id="bwbtn">Body weight</button>
-    <button class="btn sm" id="maxes">Settings</button>
-    <button class="btn sm" id="hist">History</button>
+    <button class="btn sm" id="openset">Settings</button>
   </div>
   <div class="bar">
     <div><div class="lab">Gym clock</div><div class="clock" id="clock">0:00</div></div>
@@ -102,20 +101,38 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
     </div>
     <div class="cue" id="cue"></div>
   </div>
+  <div class="list" id="list"></div>
+</div>
+<div class="wrap hide" id="setview">
+  <div class="bar"><button class="btn" id="closeset">‹ Back to workout</button><span class="grow"></span><div class="where">Settings</div></div>
+  <div class="tabs">
+    <button class="btn sm" id="newprog">Programs</button>
+    <button class="btn sm" id="daytab">Week and day</button>
+    <button class="btn sm" id="maxes">Start date and maxes</button>
+    <button class="btn sm" id="bwbtn">Body weight</button>
+    <button class="btn sm" id="prev">Preview weeks</button>
+    <button class="btn sm" id="hist">History</button>
+    <button class="btn sm" id="baktab">Backup</button>
+  </div>
+  <div class="card hide" id="daybox"><div class="lab">Workout to do</div><div class="pick"><label class="lab" for="week">Week</label><select id="week"></select><label class="lab" for="day">Day</label><select id="day"></select></div><div class="note">The app picks this from the start date. Change it here only to do a different workout; that clears the sets logged in the workout in progress.</div></div>
   <div class="card hide" id="progbox">
-    <div class="lab">Create a new program from the spreadsheet</div>
-    <div class="note">In Google Sheets choose File › Download › Microsoft Excel (.xlsx), then pick that file here. The app reads the Program and Setup tabs once and keeps its own copy. Your workout history and body weight stay; the workout in progress and the start date are cleared.</div>
-    <div class="pick"><input id="xfile" type="file" accept=".xlsx"><button class="btn pri sm" id="xgo">Create program</button></div>
+    <div class="lab">Programs</div>
+    <div id="proglist"></div>
+    <div class="note" id="prognote"></div>
+    <div class="lab">Add a program from a spreadsheet</div>
+    <div class="note">In Google Sheets choose File › Download › Microsoft Excel (.xlsx), then pick that file here and give the program a name. The app reads the Program and Setup tabs once and keeps its own copy. Maxes, exercise weights, bar weights and swaps are shared by every program, so an exercise you already use keeps its settings. Each program has only its own start date and place in the cycle. Only one program runs at a time.</div>
+    <div class="pick"><input id="xname" autocomplete="off" placeholder="Program name"><input id="xfile" type="file" accept=".xlsx"><button class="btn pri sm" id="xgo">Add program</button></div>
     <div class="note" id="xnote"></div>
+  </div>
+  <div class="card hide" id="bakbox">
     <div class="lab">Backup</div>
     <div class="pick"><button class="btn sm" id="bexp">Save a backup file</button><input id="bfile" type="file" accept=".json"><button class="btn sm" id="bimp">Restore from backup</button></div>
-    <div class="note" id="bnote">A backup holds the program, settings, history and body weight. Use it to move everything to another device.</div>
+    <div class="note" id="bnote">A backup holds every program, the shared maxes, weights and swaps, history and body weight. Use it to move everything to another device.</div>
   </div>
   <div class="card hide" id="prevbox"><div class="bar"><div class="lab">Week preview</div><span class="grow"></span><button class="btn sm" id="pvb" aria-label="Previous week">‹</button><b id="pvw"></b><button class="btn sm" id="pvn" aria-label="Next week">›</button></div><div id="pvlist"></div></div>
   <div class="card hide" id="bwbox"><div class="lab">Record body weight</div><div class="pick"><input id="bwval" inputmode="decimal" autocomplete="off" placeholder="Weight (lb)"><input id="bwdate" type="date"><button class="btn pri sm" id="bwsave">Save</button></div><div class="note" id="bwnote"></div><div id="bwlist" class="note"></div></div>
   <div class="card hide" id="maxbox"><div class="lab">Program start date</div><div class="pick"><input id="startdate" type="date"><button class="btn pri sm" id="startsave">Save start date</button></div><div class="note" id="startnote"></div><div class="lab">One-rep maxes (lb)</div><div class="mx" id="mxgrid"></div><div class="bar"><button class="btn sm" id="mxcalc">Recalculate from the last 4 weeks</button><button class="btn pri sm" id="mxsave">Save maxes</button></div><div class="note" id="mxnote"></div></div>
   <div class="card hide" id="histbox"><div class="lab">Past workouts</div><div id="histlist" class="note"></div></div>
-  <div class="list" id="list"></div>
 </div>
 
 <script type="application/json" id="defaults">{"program": [], "rm": {}, "set": {"round": 5, "warmRest": 1, "gap": 10, "clock": 5, "extra": 1}, "wreps": [10, 5, 4, 3, 2, 1], "ex": {}}</script>
@@ -134,11 +151,27 @@ const SHEET='16sbNahst2NrcBLxog7rqHQ_a35fa982GoCQu_GvYXso';
 const $=i=>document.getElementById(i);
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let data=LS.get('lift.data')||{program:[],rm:{},set:{round:5,warmRest:1,gap:10,clock:5,extra:1},wreps:[10,5,4,3,2,1],ex:{}};
-const DEFAULTS=JSON.parse(document.getElementById('defaults').textContent);if(!data.program.length)data=DEFAULTS;
+const DEFAULTS=JSON.parse(document.getElementById('defaults').textContent);if(!data.program.length&&!LS.get('lift.progs'))data=DEFAULTS;
 const LOCAL={getAll:()=>({data,state:null,cfg:null,hist:LS.get('lift.hist')||[],bw:LS.get('lift.bw')||[]}),getState:()=>null,saveState:()=>true,saveCfg:()=>true,finishWorkout:()=>HIST,addBody:()=>BW,setMaxes:()=>true,setSetupCell:()=>true};
 const run=(fn,...a)=>Promise.resolve(LOCAL[fn](...a));
 let st=LS.get('lift.state')||{week:'1',day:1,start:null,offset:0,log:{},chg:{},swap:{},lw:{},lb:{},cur:null,restEnd:null,updatedAt:0};
-st.swap=st.swap||{};st.lw=st.lw||{};st.lb=st.lb||{};for(const m of ['log','chg']){const n={};Object.keys(st[m]||{}).forEach(k=>n[k.replace(/ of \d+$/,'')]=st[m][k]);st[m]=n}let cfg=LS.get('lift.cfg')||{start:null};let steps=[],info=[],swapOpen=null,pvWeek=null,HIST=LS.get('lift.hist')||[],BW=LS.get('lift.bw')||[],audio=null,beeped=true,saveT=null;
+st.swap=st.swap||{};st.lw=st.lw||{};st.lb=st.lb||{};for(const m of ['log','chg']){const n={};Object.keys(st[m]||{}).forEach(k=>n[k.replace(/ of \d+$/,'')]=st[m][k]);st[m]=n}let cfg=LS.get('lift.cfg')||{start:null};// Programs. Only one runs at a time; it has to be ended before another can be started.
+// Shared by every program: maxes, exercise weights, bar weights, whole-cycle swaps and the warm-up settings (data.rm / data.ex / data.set / data.wreps).
+// Its own: the program lines, the start date and the place in the cycle. The running one is in lift.data.program / lift.cfg / lift.state; the others are parked under lift.p.<id>.
+const today0=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let PROGS=LS.get('lift.progs'),ACT=LS.get('lift.active')||null;
+if(!PROGS){PROGS=[];ACT=null;if(data.program.length){PROGS=[{id:'p1',name:'JN Powerbuilding 1',run:'running'}];ACT='p1'}}
+PROGS.forEach(p=>{if(p.id==='p1'&&p.name==='Powerbuilding')p.name='JN Powerbuilding 1';if(!p.run)p.run=p.id===ACT?'running':'new'});
+const saveProgs=()=>{LS.set('lift.progs',PROGS);LS.set('lift.active',ACT)};saveProgs();
+const progName=()=>{const p=PROGS.find(p=>p.id===ACT);return p?p.name:''};
+const freshState=()=>({week:String((data.program[0]||['1'])[0]),day:+((data.program[0]||[0,1])[1]),start:null,offset:0,log:{},chg:{},swap:{},lw:{},lb:{},cur:null,restEnd:null,updatedAt:Date.now()});
+function mergeShared(d,first){Object.keys(d.ex||{}).forEach(k=>{if(!data.ex[k])data.ex[k]=d.ex[k]});Object.keys(d.rm||{}).forEach(k=>{if(typeof data.rm[k]!=='number')data.rm[k]=d.rm[k]});if(first){if(d.set)data.set=d.set;if(d.wreps&&d.wreps.length)data.wreps=d.wreps}}
+const getStore=id=>{const s=LS.get('lift.p.'+id);if(!s)return null;if(s.data){mergeShared(s.data);return{program:s.data.program,cfg:s.cfg,st:s.st}}return s};
+const stash=()=>{if(ACT)LS.set('lift.p.'+ACT,{program:data.program,cfg,st})};
+function putActive(){LS.set('lift.data',data);LS.set('lift.cfg',cfg);st.swap=st.swap||{};st.lw=st.lw||{};st.lb=st.lb||{};st.updatedAt=Date.now();LS.set('lift.state',st);saveProgs();beeped=true;swapOpen=null;render();tick()}
+function activate(id,s){ACT=id;data.program=s.program||[];cfg=s.cfg||{start:null};st=s.st||freshState();putActive();stash();autoPos()}
+function deactivate(){ACT=null;data.program=[];cfg={start:null};st=freshState();putActive()}
+let steps=[],info=[],swapOpen=null,pvWeek=null,HIST=LS.get('lift.hist')||[],BW=LS.get('lift.bw')||[],audio=null,beeped=true,saveT=null;
 const K=i=>steps[i]?steps[i].key:'x';
 const num=v=>typeof v==='number'&&isFinite(v);
 const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -148,7 +181,7 @@ function build(){
   steps=[];
   info=lines.map((r,i)=>{const sw=st.swap[i],e=sw?(data.ex[sw]||{}):(data.ex[r[4]]||{}),pct=r[9]||r[8],rm=data.rm[e.rm];
     const work=num(st.lw[i])?st.lw[i]:((pct&&rm)?Math.round(rm*pct/R)*R:(num(e.work)?e.work:null));
-    return{i,ss:r[3]||'',orig:r[4],rmk:e.rm||null,name:(r[3]?r[3]+': ':'')+(sw||e.swap||r[4]),bar:num(st.lb[i])?st.lb[i]:e.start,wu:+r[5]||0,sets:+r[6]||0,reps:maxReps(r[7]),pct,rpe:r[10],rest:+r[11]||0,note:r[12]||'',work,e}});
+    return{i,ss:r[3]||'',orig:r[4],rmk:e.rm||null,name:(r[3]?r[3]+': ':'')+(sw||e.swap||r[4]),bar:num(st.lb[i])?st.lb[i]:e.start,wu:+r[5]||0,sets:(+r[6]||0)+((st.add||{})[i]||0),reps:maxReps(r[7]),pct,rpe:r[10],rest:+r[11]||0,note:r[12]||'',work,e}});
   const push=(L,o)=>steps.push(Object.assign({line:L.i,name:L.name,note:L.note,orig:L.orig,rmk:L.rmk},o));
   const target=L=>[(L.pct?Math.round(L.pct*1000)/10+'%':''),(L.rpe?'RPE '+L.rpe:'')].filter(Boolean).join(' ');
   for(let k=0;k<info.length;k++){const L=info[k];
@@ -171,6 +204,7 @@ function curIdx(){if(st.cur!=null&&steps[st.cur]&&!st.log[K(st.cur)])return st.c
 function save(push=true){st.updatedAt=Date.now();LS.set('lift.state',st);if(push){clearTimeout(saveT);saveT=setTimeout(()=>run('saveState',JSON.stringify(st)).catch(()=>{}),800)}}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function render(){
+  {const r=data.program.find(r=>String(r[0])===String(st.week)&&+r[1]===+st.day);$('where').textContent=(ACT&&data.program.length)?('Week '+st.week+' · Day '+st.day+(r&&r[2]?' · '+String(r[2]).split(':')[0]:'')):'No program running'}
   const weeks=[...new Set(data.program.map(r=>String(r[0])))];
   $('week').replaceChildren(...weeks.map(w=>{const o=el('option',null,w);o.value=w;o.selected=w===String(st.week);return o}));
   const days=[...new Set(data.program.filter(r=>String(r[0])===String(st.week)).map(r=>+r[1]))];
@@ -185,7 +219,9 @@ function render(){
     const p=steps[k-1],sameSS=s.ss&&p&&p.ss&&p.name[0]===s.name[0];
     if(s.ss?!sameSS:(!p||p.line!==s.line)){const h=el('div','g');h.append(el('span',null,s.ss?('Superset '+s.name[0]):s.name));if(!s.ss&&s.target&&!s.warm)h.append(el('span','tg',s.target));else if(!s.ss){const f=steps.find(x=>x.line===s.line&&!x.warm);if(f&&f.target)h.append(el('span','tg',f.target))}
       const mem=s.ss?info.filter(x=>x.ss&&x.ss[0]===s.name[0]):[info.find(x=>x.i===s.line)];
-      mem.forEach(L=>{const b=el('button','btn sm',mem.length>1?('Edit '+L.ss):'Edit');b.addEventListener('click',()=>{swapOpen=swapOpen===L.i?null:L.i;render()});h.append(b)});
+      mem.forEach(L=>{const b=el('button','btn sm',mem.length>1?('Edit '+L.ss):'Edit');b.addEventListener('click',()=>{swapOpen=swapOpen===L.i?null:L.i;render()});h.append(b);
+        const ad=el('button','btn sm',mem.length>1?('+ Set '+L.ss):'+ Set');ad.setAttribute('aria-label','Add a set to '+L.name);ad.addEventListener('click',()=>{st.add=st.add||{};st.add[L.i]=(st.add[L.i]||0)+1;st.cur=null;save();render()});h.append(ad);
+        if((st.add||{})[L.i]){const rm=el('button','btn sm',mem.length>1?('− Set '+L.ss):'− Set');rm.setAttribute('aria-label','Remove the added set from '+L.name);rm.addEventListener('click',()=>{const key=L.i+':'+L.sets;delete st.log[key];delete st.chg[key];st.add[L.i]--;if(!st.add[L.i])delete st.add[L.i];st.cur=null;save();render()});h.append(rm)}});
       box.append(h);mem.forEach(L=>{if(swapOpen===L.i)box.append(swapBox(L))})}
     const b=el('button','s'+(s.warm?' w':'')+(st.log[K(k)]?' done':'')+(k===i?' cur':''));
     const w=weightOf(k),L=st.log[K(k)];
@@ -230,21 +266,49 @@ $('start').addEventListener('click',()=>{armAudio();st.start=Date.now();st.pause
 $('pause').addEventListener('click',()=>{if(!st.start)return;if(st.paused)resume();else st.paused=Date.now();save();tick()});
 $('plus').addEventListener('click',()=>{st.offset=(st.offset||0)+5;save();tick()});
 $('minus').addEventListener('click',()=>{st.offset=(st.offset||0)-5;save();tick()});
-function resetSession(){st.start=null;st.paused=null;st.offset=0;st.log={};st.chg={};st.swap={};st.lw={};st.lb={};st.cur=null;st.restEnd=null}
-$('week').addEventListener('change',e=>{st.week=e.target.value;resetSession();save();render();if(st.week==='5'||st.week==='9'){$('maxbox').classList.remove('hide');drawMax();recalc('New 4-week phase. ')}});
+function resetSession(){st.start=null;st.paused=null;st.offset=0;st.log={};st.chg={};st.swap={};st.lw={};st.lb={};st.add={};st.cur=null;st.restEnd=null}
+$('week').addEventListener('change',e=>{st.week=e.target.value;resetSession();save();render();if(st.week==='5'||st.week==='9'){$('maxes').click();recalc('New 4-week phase. ')}});
 $('day').addEventListener('change',e=>{st.day=+e.target.value;resetSession();save();render()});
 $('finish').addEventListener('click',async()=>{
   if(!Object.keys(st.log).length){$('msg').textContent='Nothing logged yet.';return}
-  const rec={date:iso(new Date()),week:st.week,day:st.day,sets:steps.map((s,i)=>st.log[K(i)]?{ex:s.name,set:s.label,wt:st.log[K(i)].wt,reps:st.log[K(i)].reps,t:st.log[K(i)].t,rm:s.warm?null:s.rmk}:null).filter(Boolean)};
+  const rec={date:iso(new Date()),prog:ACT,pname:progName(),week:st.week,day:st.day,sets:steps.map((s,i)=>st.log[K(i)]?{ex:s.name,set:s.label,wt:st.log[K(i)].wt,reps:st.log[K(i)].reps,t:st.log[K(i)].t,rm:s.warm?null:s.rmk}:null).filter(Boolean)};
   HIST.unshift(rec);LS.set('lift.hist',HIST.slice(0,300));let saved=true;
   try{HIST=await run('finishWorkout',rec);LS.set('lift.hist',HIST.slice(0,300))}catch(e){saved=false}
   resetSession();save();render();tick();await autoPos();$('msg').textContent=saved?('Saved '+rec.sets.length+' sets for week '+rec.week+' day '+rec.day+'.'):'Could not reach the sheet. The workout is kept on this device only.'});
 $('hist').addEventListener('click',async()=>{const box=$('histbox');box.classList.toggle('hide');if(box.classList.contains('hide'))return;
   const h=HIST;
   const L=$('histlist');L.replaceChildren();if(!h.length){L.textContent='No finished workouts yet.';return}
-  h.slice(0,30).forEach(r=>{L.append(el('div','g',r.date+' · week '+r.week+' day '+r.day));r.sets.forEach(s=>L.append(el('div',null,s.ex+' '+s.set+': '+(num(s.wt)?s.wt+' × ':'')+s.reps+' @ '+fmt(s.t))))})});
+  h.slice(0,30).forEach(r=>{L.append(el('div','g',r.date+(r.pname?' · '+r.pname:'')+' · week '+r.week+' day '+r.day));r.sets.forEach(s=>L.append(el('div',null,s.ex+' '+s.set+': '+(num(s.wt)?s.wt+' × ':'')+s.reps+' @ '+fmt(s.t))))})});
 // new program from an exported spreadsheet, and backups
-$('newprog').addEventListener('click',()=>$('progbox').classList.toggle('hide'));
+// Settings is its own screen: the workout screen shows only the workout. One section open at a time.
+const TABS={newprog:'progbox',daytab:'daybox',maxes:'maxbox',bwbtn:'bwbox',prev:'prevbox',hist:'histbox',baktab:'bakbox'};
+function openSet(tab){$('main').classList.add('hide');$('setview').classList.remove('hide');window.scrollTo(0,0);if(tab)$(tab).click()}
+function closeSet(){Object.keys(TABS).forEach(k=>{$(TABS[k]).classList.add('hide');$(k).classList.remove('on')});$('setview').classList.add('hide');$('main').classList.remove('hide');window.scrollTo(0,0)}
+Object.keys(TABS).forEach(k=>$(k).addEventListener('click',()=>{Object.keys(TABS).forEach(j=>{$(TABS[j]).classList.add('hide');$(j).classList.toggle('on',j===k)})},true));
+$('daytab').addEventListener('click',()=>$('daybox').classList.remove('hide'));
+$('baktab').addEventListener('click',()=>$('bakbox').classList.remove('hide'));
+$('openset').addEventListener('click',()=>openSet());
+$('closeset').addEventListener('click',closeSet);
+function drawProgs(){const L=$('proglist');L.replaceChildren();
+  if(!PROGS.length){L.append(el('div','note','No program yet. Add one below.'));return}
+  const day=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+  PROGS.forEach(p=>{const r=el('div','prow'),n=el('div','pn',p.name),on=p.id===ACT;
+    n.append(el('span','tag',on?('Running'+(cfg.start?' · started '+day(cfg.start):'')):(p.run==='ended'?'Ended '+day(p.ended):'Not started')));r.append(n);
+    if(on){const e=el('button','btn sm','End program');e.addEventListener('click',()=>{
+        if(!confirm('End '+p.name+'?'+(Object.keys(st.log).length?' The workout in progress has sets logged that are not finished; they will be dropped.':'')+' Finished workouts stay in History. Maxes, weights and swaps are kept.'))return;
+        resetSession();p.run='ended';p.ended=today0();stash();deactivate();drawProgs();$('prognote').textContent=p.name+' ended. You can start a program now.'});r.append(e)}
+    else{const s=el('button','btn pri sm',p.run==='ended'?'Start again':'Start');s.disabled=!!ACT;s.addEventListener('click',()=>{if(ACT)return;
+        const q=getStore(p.id);if(!q||!q.program||!q.program.length){$('prognote').textContent='That program could not be loaded.';return}
+        if(p.run==='ended'&&!confirm('Start '+p.name+' again from week 1?'))return;
+        p.run='running';delete p.ended;activate(p.id,{program:q.program,cfg:{start:today0()}});drawProgs();$('prognote').textContent=p.name+' started. Week 1 is this week; change that under Start date and maxes.'});r.append(s)}
+    const rn=el('button','btn sm','Rename');rn.addEventListener('click',()=>{const inp=el('input');inp.value=p.name;inp.autocomplete='off';inp.setAttribute('aria-label','Program name');const ok=el('button','btn pri sm','Save name');
+      ok.addEventListener('click',()=>{const v=inp.value.trim();if(!v)return;p.name=v;saveProgs();drawProgs();render()});r.replaceChildren(inp,ok);r.classList.add('pick');inp.focus()});r.append(rn);
+    if(!on){const d=el('button','btn sm','Delete');d.addEventListener('click',()=>{if(!confirm('Delete the program "'+p.name+'"? Finished workouts stay in History.'))return;
+      PROGS=PROGS.filter(x=>x.id!==p.id);try{localStorage.removeItem('lift.p.'+p.id)}catch(e){}saveProgs();drawProgs();$('prognote').textContent='Deleted '+p.name+'.'});r.append(d)}
+    L.append(r)});
+  if(ACT)L.append(el('div','note',progName()+' is running. Only one program runs at a time: end it before starting another.'))}
+$('newprog').addEventListener('click',()=>{$('progbox').classList.remove('hide');$('prognote').textContent='';drawProgs()});
+$('xfile').addEventListener('change',()=>{const f=$('xfile').files[0];if(f&&!$('xname').value.trim())$('xname').value=f.name.replace(/\.xlsx$/i,'')});
 const nv=v=>typeof v==='number'&&isFinite(v)?v:null,tv=v=>(v===''||v==null)?null:v;
 function parseBook(buf){const wb=XLSX.read(buf,{type:'array'}),get=n=>{const ws=wb.Sheets[n];if(!ws)throw new Error('The file has no "'+n+'" tab');return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''})};
   const P=get('Program'),S=get('Setup'),d={program:[],rm:{},set:{round:5,warmRest:1,gap:10,clock:5,extra:1},wreps:[],ex:{}},keys=['round','warmRest','gap','clock','extra'];
@@ -252,16 +316,24 @@ function parseBook(buf){const wb=XLSX.read(buf,{type:'array'}),get=n=>{const ws=
   for(let i=0;i<6;i++){const r=S[3+i]||[];if(r[0]&&nv(r[1])!=null)d.rm[r[0]]=r[1];if(keys[i]&&nv(r[4])!=null)d.set[keys[i]]=r[4];if(nv(r[7])!=null)d.wreps.push(r[7])}
   S.slice(11).forEach(r=>{if(r[0]!==''&&r[0]!=null)d.ex[String(r[0])]={swap:tv(r[1]),rm:tv(r[2]),work:nv(r[3]),start:nv(r[4]),j1:nv(r[5]),j2:nv(r[6]),grp:tv(r[7])}});
   if(!d.program.length)throw new Error('The Program tab has no rows');if(!d.wreps.length)d.wreps=[10,5,4,3,2,1];return d}
-$('xgo').addEventListener('click',async()=>{const f=$('xfile').files[0],n=$('xnote');if(!f){n.textContent='Pick the .xlsx file first.';return}
-  try{const d=parseBook(new Uint8Array(await f.arrayBuffer()));data=d;persist();resetSession();st.week=d.program[0][0];st.day=d.program[0][1];cfg.start=null;LS.set('lift.cfg',cfg);save();render();tick();
-    n.textContent='New program created: '+d.program.length+' lines over '+new Set(d.program.map(r=>r[0])).size+' weeks, '+Object.keys(d.ex).length+' exercises. Set the start date in Settings.'}
+$('xgo').addEventListener('click',async()=>{const f=$('xfile').files[0],n=$('xnote'),nm=$('xname').value.trim();if(!f){n.textContent='Pick the .xlsx file first.';return}
+  if(!nm){n.textContent='Give the program a name.';return}
+  if(PROGS.some(p=>p.name.toLowerCase()===nm.toLowerCase())){n.textContent='There is already a program called '+nm+'. Use another name.';return}
+  try{const d=parseBook(new Uint8Array(await f.arrayBuffer())),known=Object.keys(data.ex).length,id='p'+Date.now();mergeShared(d,!PROGS.length);persist();
+    LS.set('lift.p.'+id,{program:d.program});PROGS.push({id,name:nm,run:'new'});saveProgs();drawProgs();$('xname').value='';$('xfile').value='';
+    n.textContent=nm+' added: '+d.program.length+' lines over '+new Set(d.program.map(r=>r[0])).size+' weeks. '+(Object.keys(data.ex).length-known)+' exercises were new; the rest keep the weights and swaps you already have. '+(ACT?'End '+progName()+' before starting it.':'Press Start to begin it.')}
   catch(e){n.textContent='Could not read that file: '+(e&&e.message||e)}});
-$('bexp').addEventListener('click',()=>{const text=JSON.stringify({v:1,data,cfg,st,hist:HIST,bw:BW}),name='lifting-backup-'+iso(new Date())+'.json';
+$('bexp').addEventListener('click',()=>{stash();const stores={};PROGS.forEach(p=>stores[p.id]=LS.get('lift.p.'+p.id));const text=JSON.stringify({v:3,progs:PROGS,active:ACT,stores,data,cfg,st,hist:HIST,bw:BW}),name='lifting-backup-'+iso(new Date())+'.json';
   if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.liftSave){window.webkit.messageHandlers.liftSave.postMessage({name,text});$('bnote').textContent='Choose where to save the backup file.';return}
   const blob=new Blob([text],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();$('bnote').textContent='Backup file saved to your downloads.'});
 $('bimp').addEventListener('click',async()=>{const f=$('bfile').files[0],n=$('bnote');if(!f){n.textContent='Pick a backup file first.';return}
-  try{const b=JSON.parse(await f.text());if(!b.data||!b.data.program)throw new Error('not a backup file');data=b.data;cfg=b.cfg||{start:null};st=b.st||st;HIST=b.hist||[];BW=b.bw||[];
-    persist();LS.set('lift.cfg',cfg);LS.set('lift.hist',HIST);LS.set('lift.bw',BW);save();render();tick();n.textContent='Restored '+HIST.length+' workouts and '+BW.length+' body-weight entries.'}
+  try{const b=JSON.parse(await f.text());if(!b.data||!b.data.program)throw new Error('not a backup file');HIST=b.hist||[];BW=b.bw||[];LS.set('lift.hist',HIST);LS.set('lift.bw',BW);
+    PROGS.forEach(p=>{try{localStorage.removeItem('lift.p.'+p.id)}catch(e){}});
+    data={program:[],rm:b.data.rm||{},set:b.data.set||data.set,wreps:b.data.wreps||data.wreps,ex:b.data.ex||{}};const live={program:b.data.program,cfg:b.cfg,st:b.st};
+    if(b.progs&&b.stores){PROGS=b.progs;PROGS.forEach(p=>{if(!p.run)p.run=p.id===b.active?'running':'new';if(b.stores[p.id])LS.set('lift.p.'+p.id,b.stores[p.id])});
+      if(PROGS.some(p=>p.id===b.active)){ACT=null;activate(b.active,live)}else deactivate()}
+    else{PROGS=[{id:'p1',name:'JN Powerbuilding 1',run:'running'}];ACT=null;activate('p1',live)}
+    n.textContent='Restored '+PROGS.length+' program'+(PROGS.length===1?'':'s')+', '+HIST.length+' workout'+(HIST.length===1?'':'s')+' and '+BW.length+' body-weight entr'+(BW.length===1?'y':'ies')+'.'}
   catch(e){n.textContent='Could not restore: '+(e&&e.message||e)}});
 // change an exercise or its weight from the list, for this workout or for the whole cycle
 const persist=()=>LS.set('lift.data',data);
@@ -330,7 +402,7 @@ const seqWeeks=()=>[...new Set(data.program.map(r=>String(r[0])))].filter(w=>w!=
 function calIdx(){if(!cfg.start)return null;return Math.round((monday(new Date())-monday(new Date(cfg.start+'T12:00')))/6048e5)}
 function calWeek(){const n=calIdx();if(n==null)return null;const s=seqWeeks();return n<0?s[0]:(s[n]||null)}
 async function autoPos(){if(steps.some(s=>st.log[s.key]))return;const w=calWeek();if(!w)return;
-  const mon=iso(monday(new Date())),done=new Set((await allHist()).filter(r=>String(r.week)===w&&r.date>=mon).map(r=>+r.day));
+  const mon=iso(monday(new Date())),done=new Set((await allHist()).filter(r=>String(r.week)===w&&r.date>=mon&&(r.prog||'p1')===ACT).map(r=>+r.day));
   const days=[...new Set(data.program.filter(r=>String(r[0])===w).map(r=>+r[1]))],d=days.find(x=>!done.has(x))??days[days.length-1];
   if(String(st.week)!==w||+st.day!==d){st.week=w;st.day=d;resetSession();save();render();tick()}}
 function startNote(){const n=calIdx(),s=seqWeeks(),el2=$('startnote');
@@ -352,7 +424,7 @@ render();tick();setInterval(tick,250);autoPos();
 function applyState(json){if(!json)return;try{const s=JSON.parse(json);if((s.updatedAt||0)>(st.updatedAt||0)){st=s;st.swap=st.swap||{};st.lw=st.lw||{};st.lb=st.lb||{};LS.set('lift.state',st);beeped=true;render();tick()}}catch(e){}}
 async function loadAll(){const r=await run('getAll');data=r.data;LS.set('lift.data',data);HIST=r.hist||[];BW=r.bw||[];LS.set('lift.hist',HIST.slice(0,300));LS.set('lift.bw',BW);
   if(r.cfg){try{cfg=JSON.parse(r.cfg);LS.set('lift.cfg',cfg)}catch(e){}}applyState(r.state);render();tick();await autoPos()}
-loadAll().then(()=>{if(!data.program.length){$('progbox').classList.remove('hide');$('msg').textContent='No program on this device yet. Under New program, pick your spreadsheet file, or restore a backup saved from the Mac app.'}});
+loadAll().then(()=>{if(!ACT||!data.program.length){openSet('newprog');$('prognote').textContent=PROGS.length?'No program is running. Press Start on the one you want to follow.':'No program on this device yet. Add one from your spreadsheet file below, or restore a backup saved from the Mac app (Settings › Backup).'}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
