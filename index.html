@@ -54,7 +54,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .where{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase}
 .prow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.prow .pn{font-weight:600;flex:1;min-width:140px}.prow .tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-left:8px;font-weight:600}
 .jmp{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px}.jmp label{display:flex;flex-direction:column;gap:2px}.jmp .wtin{width:84px}.jmp select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%;min-height:38px}
-.trow{display:grid;grid-template-columns:54px minmax(90px,1fr) minmax(120px,2fr) minmax(100px,1.4fr) 50px;gap:6px;align-items:center;margin-bottom:6px}.trow input{width:100%;min-width:0}.trow.hdr{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.trow{display:grid;grid-template-columns:48px minmax(120px,1.6fr) 44px minmax(70px,1fr) minmax(70px,1fr) 52px minmax(96px,1.2fr);gap:6px;align-items:center;margin-bottom:6px}.trow input{width:100%;min-width:0}.trow.hdr{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600}
 #plates{font-size:13px;color:var(--mute);margin-top:2px}
 .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.tabs .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #daybox select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px}#daybox .pick{align-items:center}
@@ -131,8 +131,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   </div>
   <div class="card hide" id="typebox">
     <div class="lab">Exercise types: jumps and plates</div>
-    <div class="note">Each exercise belongs to a type (Edit on the exercise). Jumps are the total weight added step by step from the bar; the last number repeats. Sides is how many places the weight is split over (2 for a bar, 4 for a yoke, 1 for a stack or dumbbell). Plates are the ones you use for that type.</div>
-    <div class="trow hdr"><span>Code</span><span>Name</span><span>Jumps</span><span>Plates</span><span>Sides</span></div>
+    <div class="note">Each exercise belongs to a type (Edit on the exercise). Ends: 2 for a bar (weight goes on both ends), 1 for a stack or a dumbbell. Jumps / end: plates added to each end for the warm-ups, in order; the last one repeats until the working weight is close. Warm-up %: for stacks, warm-ups at these percentages of the working weight instead. Step: the smallest change in total weight; working weights land on the bar plus whole steps, and + / − moves by it (0 = no weight). Plates: the ones you use for that type.</div>
+    <div class="trow hdr"><span>Code</span><span>Name</span><span>Ends</span><span>Jumps / end</span><span>Warm-up %</span><span>Step</span><span>Plates</span></div>
     <div id="typelist"></div>
     <div class="bar"><button class="btn sm" id="typeadd">Add a type</button><button class="btn pri sm" id="typesave">Save types</button></div>
     <div class="note" id="typenote"></div>
@@ -178,9 +178,11 @@ st.swap=st.swap||{};st.lw=st.lw||{};st.lb=st.lb||{};for(const m of ['log','chg']
 function tidyRows(rows){return (rows||[]).filter(r=>!DROPX.test(String(r[4]))).map(r=>{const n=RENAME[r[4]];if(n){r=r.slice();r[4]=n}return r})}
 function tidyEx(ex){Object.keys(ex).forEach(k=>{const e=ex[k];if(e&&RENAME[e.swap])e.swap=RENAME[e.swap];if(DROPX.test(k)){delete ex[k];return}const n=RENAME[k];if(n){if(!ex[n])ex[n]=e;else if(ex[n].work==null&&e.work!=null)ex[n].work=e.work;delete ex[k]}});if(ex['HANGING LEG RAISE'])ex['HANGING LEG RAISE'].work=null;['ASSISTED PULL-UP','ASSISTED CHIN-UP'].forEach(k=>{if(ex[k]&&ex[k].work==null)ex[k].work=-85})}
 const snap=(v,kit)=>(kit&&kit.length&&typeof v==='number')?kit.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a):v;
-const TYPE0={"BC":{"name":"Bench","jumps":[50,50,50,50,50,30],"sides":2,"plates":[25,10,5,2.5]},"SQ":{"name":"Squat","jumps":[90,50,50,50,50,30],"sides":2,"plates":[45,25,10,5,2.5]},"DL":{"name":"Deadlift","jumps":[90,50],"sides":2,"plates":[45,25,10,5,2.5]},"OP":{"name":"Overhead press","jumps":[50,50,50,50,20,20,20,20,20,20,20,25],"sides":2,"plates":[25,10,5,2.5]},"RW":{"name":"Rows","jumps":[50,50,50,50,50,30],"sides":2,"plates":[25,10,5,2.5]},"LO":{"name":"Log","jumps":[30,20,20,10],"sides":2,"plates":[25,10,5,2.5]},"LG":{"name":"Leg press","jumps":[90,90,90,50],"sides":2,"plates":[45,25,10,5,2.5]},"LT":{"name":"Cable / stack","jumps":[20],"sides":1,"plates":[]},"DB":{"name":"Dumbbell","jumps":[10],"sides":1,"plates":[]},"YW":{"name":"Yoke","jumps":[50],"sides":4,"plates":[45,25,10,5,2.5]},"FC":{"name":"Farmer's","jumps":[20],"sides":2,"plates":[45,25,10,5,2.5]},"BW":{"name":"Bodyweight","jumps":[10],"sides":1,"plates":[]}},TYPEMAP=[["SQUAT|CALF RAISE", "SQ"], ["BENCH", "BC"], ["LOG", "LO"], ["^OVERHEAD PRESS", "OP"], ["DEADLIFT", "DL"], ["PENDLAY|HELMS|T-BAR", "RW"], ["LEG PRESS", "LG"], ["YOKE", "YW"], ["FARMER", "FC"], ["DUMBBELL|HAMMER|CURL|UPRIGHT ROW|SKULL|DIP|SHRUG", "DB"], ["FACE PULL|PRESSDOWN|LEG CURL|LEG EXT|PULL-OVER|PULLDOWN|CHIN-UP|PULL-UP|ABDUCTION", "LT"], ["LEG RAISE|HAM RAISE|NORDIC|BAND", "BW"]];
+const TYPE0={"BC":{"name":"Bench","sides":2,"jumps":[25],"inc":10,"plates":[25,10,5,2.5]},"SQ":{"name":"Squat","sides":2,"jumps":[45,25],"inc":10,"plates":[45,25,10,5,2.5]},"DL":{"name":"Deadlift","sides":2,"jumps":[45,25],"inc":20,"plates":[45,25,10,5,2.5]},"OP":{"name":"Overhead press","sides":2,"jumps":[25],"inc":10,"plates":[25,10,5,2.5]},"RW":{"name":"Rows","sides":2,"jumps":[25],"inc":10,"plates":[25,10,5,2.5]},"LO":{"name":"Log (bar 70)","sides":2,"jumps":[10],"inc":10,"plates":[25,10,5,2.5]},"LG":{"name":"Leg press","sides":2,"jumps":[45,45],"inc":10,"plates":[45,25,10,5,2.5]},"LT":{"name":"Cable / stack","sides":1,"jumps":[],"pct":[50,75],"inc":10,"plates":[]},"DB":{"name":"Dumbbell (weight of one)","sides":1,"jumps":[],"inc":5,"plates":[]},"YW":{"name":"Yoke","sides":2,"jumps":[],"inc":20,"plates":[45,25,10,5,2.5]},"FC":{"name":"Farmer's (one hand, handle 45)","sides":2,"jumps":[10],"inc":20,"plates":[45,25,10,5,2.5]},"BW":{"name":"Bodyweight (no weight)","sides":1,"jumps":[],"inc":0,"plates":[],"none":true}},TYPEMAP=[["SQUAT|CALF RAISE", "SQ"], ["BENCH", "BC"], ["LOG", "LO"], ["^OVERHEAD PRESS", "OP"], ["DEADLIFT", "DL"], ["PENDLAY|HELMS|T-BAR", "RW"], ["LEG PRESS", "LG"], ["YOKE", "YW"], ["FARMER", "FC"], ["DUMBBELL|HAMMER|CURL|UPRIGHT ROW|SKULL|DIP|SHRUG", "DB"], ["FACE PULL|PRESSDOWN|LEG CURL|LEG EXT|PULL-OVER|PULLDOWN|CHIN-UP|PULL-UP|ABDUCTION", "LT"], ["LEG RAISE|HAM RAISE|NORDIC|BAND", "BW"]];
 const typeOf=e=>(e&&e.type&&(data.types||{})[e.type])||null;
-const jumpAt=(L,n)=>{const T=typeOf(L.e);if(T&&T.jumps&&T.jumps.length)return T.jumps[Math.min(n-1,T.jumps.length-1)];return n===1?L.j1:L.j2};
+const jumpAt=(L,n)=>{const T=typeOf(L.e);if(T)return (T.jumps&&T.jumps.length)?T.jumps[Math.min(n-1,T.jumps.length-1)]*(T.sides||1):null;return n===1?L.j1:L.j2};
+const emptyBar=(e,T)=>num(e.start)?((e.start>60&&(!T||T.sides===2)&&T!==undefined&&!(T&&/^Log|^Farmer/.test(T.name)))?45:e.start):0;
+function roundFor(e,v){const T=typeOf(e),R=data.set.round||5,q=(T&&T.inc>0)?T.inc:R,b0=T?emptyBar(e,T):0;return b0+Math.round((v-b0)/q)*q}
 function guessType(name){for(const [re,c] of TYPEMAP)if(new RegExp(re).test(name))return c;return null}
 function ensureTypes(){data.types=data.types||{};Object.keys(TYPE0).forEach(k=>{if(!data.types[k])data.types[k]=JSON.parse(JSON.stringify(TYPE0[k]))});Object.keys(data.ex).forEach(k=>{const e=data.ex[k];if(e&&!e.type&&!e.kit){const c=guessType(k);if(c)e.type=c}})}
 // Programs. Only one runs at a time; it has to be ended before another can be started.
@@ -203,6 +205,7 @@ const noBig=()=>{['BARBELL BENCH PRESS','CLOSE-GRIP BENCH PRESS'].forEach(k=>{if
   data.kit=data.kit||{};Object.keys(m.kit||{}).forEach(k=>{if(!data.kit[k])data.kit[k]=m.kit[k]});
   seenV[m.id]=m.v;LS.set('lift.data',data)});LS.set('lift.builtinv',seenV)}
 if((LS.get('lift.tidy')||0)<3){Object.keys(data.ex).forEach(k=>{delete data.ex[k].plates});ensureTypes();LS.set('lift.data',data);LS.set('lift.tidy',3)}
+if((LS.get('lift.tidy')||0)<4){data.types=JSON.parse(JSON.stringify(TYPE0));ensureTypes();if(data.ex["FARMER'S CARRY"])data.ex["FARMER'S CARRY"].start=45;if(data.ex['LOG PRESS'])data.ex['LOG PRESS'].start=70;LS.set('lift.data',data);LS.set('lift.tidy',4)}
 saveProgs();
 const progName=()=>{const p=PROGS.find(p=>p.id===ACT);return p?p.name:''};
 const freshState=()=>({week:String((data.program[0]||['1'])[0]),day:+((data.program[0]||[0,1])[1]),start:null,offset:0,log:{},chg:{},swap:{},lw:{},lb:{},cur:null,restEnd:null,updatedAt:Date.now()});
@@ -222,7 +225,7 @@ function build(){
   const S=data.set,R=S.round||5,lines=data.program.filter(r=>String(r[0])===String(st.week)&&+r[1]===+st.day);
   steps=[];
   info=lines.map((r,i)=>{const sw=st.swap[i],e=sw?(data.ex[sw]||{}):(data.ex[r[4]]||{}),mult=XM(r[9]),pct=mult?null:(r[9]||r[8]),rm=data.rm[e.rm];
-    const work=num(st.lw[i])?st.lw[i]:((pct&&rm)?Math.round(rm*pct/R)*R:(num(e.work)?(mult?Math.round(e.work*mult/R)*R:e.work):null));
+    const T0=typeOf(e),work=(T0&&T0.none)?null:(num(st.lw[i])?st.lw[i]:((pct&&rm)?roundFor(e,rm*pct):(num(e.work)?(mult?roundFor(e,e.work*mult):e.work):null)));
     const kit=e.kit&&(data.kit||{})[e.kit],lj=(st.lj||{})[i]||{};return{i,kit,j1:num(lj.j1)?lj.j1:e.j1,j2:num(lj.j2)?lj.j2:e.j2,step:num(e.step)&&e.step>0?e.step:null,ss:r[3]||'',orig:r[4],rmk:e.rm||null,name:(r[3]?r[3]+': ':'')+(sw||e.swap||r[4]),bar:num(st.lb[i])?st.lb[i]:e.start,wu:+r[5]||0,sets:(+r[6]||0)+((st.add||{})[i]||0),reps:maxReps(r[7]),pct,mult,rpe:r[10],rest:+r[11]||0,note:r[12]||'',work:snap(work,kit),e}});
   const push=(L,o)=>steps.push(Object.assign({line:L.i,name:L.name,note:L.note,orig:L.orig,rmk:L.rmk},o));
   const target=L=>[(L.pct?Math.round(L.pct*1000)/10+'%':''),(L.mult?Math.round(L.mult*100)+'% of base':''),(L.rpe?'RPE '+L.rpe:'')].filter(Boolean).join(' ');
@@ -231,7 +234,9 @@ function build(){
       const rounds=Math.max(...g.map(x=>x.sets));
       for(let r=0;r<rounds;r++){const m=g.filter(x=>x.sets>r);m.forEach((x,j)=>push(x,{label:String(r+1),of:x.sets,warm:false,base:x.work,reps:x.reps,target:target(x),rest:j===m.length-1?x.rest:0,ss:true}))}
       continue}
-    if(L.wu>0&&num(L.bar)&&num(L.work)){let w=L.bar,n=0;
+    const TL=typeOf(L.e);
+    if(L.wu>0&&TL&&TL.pct&&TL.pct.length&&num(L.work)&&L.work>0){const q=TL.inc||10,seen={};TL.pct.slice(0,L.wu).forEach((p,n)=>{const w=Math.round(L.work*p/100/q)*q;if(w<=0||w>=L.work||seen[w])return;seen[w]=1;push(L,{label:'W'+(n+1),warm:true,base:w,reps:data.wreps[n]||1,target:'warm-up',rest:S.warmRest})})}
+    else if(L.wu>0&&num(L.bar)&&num(L.work)){let w=L.bar,n=0;
       while(w<=L.work-(S.gap||0)&&n<6){push(L,{label:'W'+(n+1),warm:true,base:w,reps:data.wreps[n]||1,target:'warm-up',rest:S.warmRest});n++;
         const j=jumpAt(L,n);if(!num(j)||j<=0)break;w+=j}}
     for(let s=0;s<L.sets;s++)push(L,{label:String(s+1),of:L.sets,warm:false,base:L.work,reps:L.reps,target:target(L),rest:L.rest});
@@ -302,11 +307,11 @@ $('log').addEventListener('click',logSet);
 $('wt').addEventListener('change',e=>setWt(e.target.value));
 function addSide(i){const s=steps[i],L=s&&info.find(x=>x.i===s.line),w=weightOf(i);if(!L||!num(w)||L.kit)return null;const T=typeOf(L.e),sides=(T&&T.sides)||2;
   let prev=null;if(i>0&&steps[i-1].name===s.name)prev=weightOf(i-1);
-  s.first=!num(prev);if(!num(prev)){if(!num(L.bar))return null;prev=L.bar>60&&sides===2?45:L.bar}s.sides=sides;return Math.round((w-prev)/sides*100)/100}
+  s.first=!num(prev);if(!num(prev)){if(!num(L.bar)||!T)return null;prev=emptyBar({start:L.bar},T)}s.sides=sides;return Math.round((w-prev)/sides*100)/100}
 const PLATES=[45,25,10,5,2.5];
 function platesFor(i){const s=steps[i],L=s&&info.find(x=>x.i===s.line),T=L&&typeOf(L.e),p=T&&T.plates;return (p&&p.length?p:(T&&T.sides===1?[]:PLATES)).slice().sort((a,b)=>b-a)}
 function split(a,P){const use=[];let left=a;P.forEach(p=>{while(left>=p-1e-9){use.push(p);left-=p}});return {use,left:Math.round(left*100)/100}}
-function addTxt(i,long){const a=addSide(i);if(a==null)return '';const s=steps[i],per=s.sides>1?(s.sides===4?' per corner':' per side'):'';
+function addTxt(i,long){const a=addSide(i);if(a==null)return '';const s=steps[i],per=s.sides>1?' per side':'';
   if(a===0)return s.first?(long?'bar only':'bar'):(long?'no change':'—');if(a<0)return long?('take '+(-a)+' off'+per):('−'+(-a));
   const P=platesFor(i);if(!P.length)return long?('add '+a+per):('+'+a);
   const r=split(a,P);return (long?'add'+per+': ':'')+r.use.join(long?' + ':' · ')+(r.left?(long?' + ':' · ')+r.left+'?':'')+(long&&r.use.length>1?' ('+a+')':'')}
@@ -315,7 +320,7 @@ function plateText(i,w){const s=steps[i],L=s&&info.find(x=>x.i===s.line),P=((dat
   const use=[];let left=side;P.forEach(p=>{while(left>=p-1e-9){use.push(p);left-=p}});
   return 'per side '+(Math.round(side*100)/100)+': '+use.join(' + ')+(left>0.01?' (+'+Math.round(left*100)/100+' not loadable)':'')}
 function nudge(dir){const i=curIdx(),s=steps[i],L=s&&info.find(x=>x.i===s.line),k=L&&L.kit,cur=parseFloat($('wt').value)||0;
-  if(k&&k.length){const a=k.slice().sort((x,y)=>x-y),n=dir>0?a.find(x=>x>cur):a.slice().reverse().find(x=>x<cur);if(n!=null)setWt(n)}else setWt(cur+dir*((L&&L.step)||data.set.round||5))}
+  if(k&&k.length){const a=k.slice().sort((x,y)=>x-y),n=dir>0?a.find(x=>x>cur):a.slice().reverse().find(x=>x<cur);if(n!=null)setWt(n)}else{const T=L&&typeOf(L.e);setWt(cur+dir*((T&&T.inc>0&&T.inc)||(L&&L.step)||data.set.round||5))}}
 $('wp').addEventListener('click',()=>nudge(1));$('wm').addEventListener('click',()=>nudge(-1));
 $('rp').addEventListener('click',()=>{$('reps').value=(parseFloat($('reps').value)||0)+1});
 $('rm').addEventListener('click',()=>{$('reps').value=Math.max(0,(parseFloat($('reps').value)||0)-1)});
@@ -344,13 +349,13 @@ function closeSet(){Object.keys(TABS).forEach(k=>{$(TABS[k]).classList.add('hide
 Object.keys(TABS).forEach(k=>$(k).addEventListener('click',()=>{Object.keys(TABS).forEach(j=>{$(TABS[j]).classList.add('hide');$(j).classList.toggle('on',j===k)})},true));
 $('daytab').addEventListener('click',()=>$('daybox').classList.remove('hide'));
 $('baktab').addEventListener('click',()=>$('bakbox').classList.remove('hide'));
-function typeRow(k,T){const r=el('div','trow'),mk=(v,ph)=>{const i=el('input');i.autocomplete='off';i.value=v;i.placeholder=ph;r.append(i);return i};
-  mk(k,'Code').setAttribute('aria-label','Type code');mk(T.name||'','Name').setAttribute('aria-label','Type name');mk((T.jumps||[]).join(', '),'50, 50, 30').setAttribute('aria-label','Jumps');mk((T.plates||[]).join(', '),'25, 10, 5, 2.5').setAttribute('aria-label','Plates');mk(T.sides||2,'2').setAttribute('aria-label','Sides');return r}
+function typeRow(k,T){const r=el('div','trow'),mk=(v,ph,lab)=>{const i=el('input');i.autocomplete='off';i.value=v;i.placeholder=ph;i.setAttribute('aria-label',lab);r.append(i);return i};
+  mk(k,'Code','Type code');mk(T.name||'','Name','Type name');mk(T.sides||2,'2','Ends');mk((T.jumps||[]).join(', '),'45, 25','Jumps per end');mk((T.pct||[]).join(', '),'50, 75','Warm-up percentages');mk(T.inc??10,'10','Step');mk((T.plates||[]).join(', '),'25, 10, 5, 2.5','Plates');return r}
 function drawTypes(){const L=$('typelist');L.replaceChildren();Object.keys(data.types||{}).forEach(k=>L.append(typeRow(k,data.types[k])))}
 $('typetab').addEventListener('click',()=>{$('typebox').classList.remove('hide');$('typenote').textContent='';drawTypes()});
-$('typeadd').addEventListener('click',()=>$('typelist').append(typeRow('',{jumps:[],plates:[],sides:2})));
+$('typeadd').addEventListener('click',()=>$('typelist').append(typeRow('',{jumps:[],plates:[],sides:2,inc:10})));
 $('typesave').addEventListener('click',()=>{const nums=v=>v.split(/[ ,;]+/).map(parseFloat).filter(x=>isFinite(x)&&x>0),out={};
-  [...$('typelist').children].forEach(r=>{const i=r.querySelectorAll('input'),code=i[0].value.trim().toUpperCase();if(!code)return;out[code]={name:i[1].value.trim(),jumps:nums(i[2].value),plates:nums(i[3].value).sort((a,b)=>b-a),sides:Math.max(1,parseInt(i[4].value)||1)}});
+  [...$('typelist').children].forEach(r=>{const i=r.querySelectorAll('input'),code=i[0].value.trim().toUpperCase();if(!code)return;const inc=parseFloat(i[5].value);out[code]={name:i[1].value.trim(),sides:Math.max(1,parseInt(i[2].value)||1),jumps:nums(i[3].value),pct:nums(i[4].value),inc:isFinite(inc)&&inc>0?inc:0,plates:nums(i[6].value).sort((a,b)=>b-a)};if(!out[code].inc&&/bodyweight|no weight/i.test(out[code].name))out[code].none=true});
   data.types=out;persist();render();drawTypes();$('typenote').textContent='Saved '+Object.keys(out).length+' types.'});
 const KITS=['Sandbag','Kettlebell'];
 $('kittab').addEventListener('click',()=>{$('kitbox').classList.remove('hide');KITS.forEach(k=>$('kit'+k).value=((data.kit||{})[k]||(k==='Plates'?[25,10,5,2.5]:[])).join(', '))});
@@ -417,19 +422,19 @@ function swapBox(L){const d=el('div','swp'),grp=(data.ex[L.orig]||{}).grp,cur=L.
   const br=el('div','pick'),bi=el('input','wtin'),bb=el('button','btn sm','Set bar weight');bi.id='swapbar'+L.i;bi.inputMode='decimal';bi.autocomplete='off';bi.placeholder='Bar';if(num(L.bar))bi.value=L.bar;br.style.marginTop='6px';
   bb.addEventListener('click',()=>{const v=parseFloat(bi.value);if(isFinite(v))setLineBar(L,v,cyc())});br.append(bi,bb);d.append(br);
   const jr=el('div','jmp'),tw=el('label'),ts=el('select');ts.id='swaptype'+L.i;tw.append(el('span','lab','Exercise type (sets the jumps and plates)'),ts);
-  [['','— none —']].concat(Object.keys(data.types||{}).map(k=>[k,k+' · '+data.types[k].name+' · +'+data.types[k].jumps.join(', +')])).forEach(([v,x])=>{const o=el('option',null,x);o.value=v;if((L.e&&L.e.type||'')===v)o.selected=true;ts.append(o)});
-  const sw2=el('label'),sp=el('input','wtin');sp.id='swapstep'+L.i;sp.inputMode='decimal';sp.autocomplete='off';sp.value=L.step||data.set.round||5;sw2.append(el('span','lab','+ / − step'),sp);
-  const jb=el('button','btn sm','Set type');jb.addEventListener('click',()=>{const name=st.swap[L.i]||L.orig,e=data.ex[name]=data.ex[name]||{};if(ts.value)e.type=ts.value;else delete e.type;const c=parseFloat(sp.value);if(isFinite(c)&&c>0)e.step=c;
+  [['','— none —']].concat(Object.keys(data.types||{}).map(k=>[k,k+' · '+data.types[k].name+typeSum(data.types[k])])).forEach(([v,x])=>{const o=el('option',null,x);o.value=v;if((L.e&&L.e.type||'')===v)o.selected=true;ts.append(o)});
+  const jb=el('button','btn sm','Set type');jb.addEventListener('click',()=>{const name=st.swap[L.i]||L.orig,e=data.ex[name]=data.ex[name]||{};if(ts.value)e.type=ts.value;else delete e.type;
     persist();steps.forEach(x=>{if(x.line===L.i&&x.warm&&!st.log[x.key])delete st.chg[x.key]});st.cur=null;swapOpen=null;save();render();$('msg').textContent=name+' is now type '+(ts.value||'none')+'. Change a type\'s jumps or plates in Settings › Exercise types.'});
-  jr.append(tw,sw2,jb);d.append(jr);
-  d.append(el('div','note',L.wu?('Warm-ups start at the bar weight and add the type\'s jumps in order until they are close to the working weight. '+(num(L.bar)?'Now: '+ladder(L)+'. ':'')):'The program gives this line no warm-up sets; the type still decides what the Add column shows.'));
+  jr.append(tw,jb);d.append(jr);
+  d.append(el('div','note',L.wu?('Warm-ups follow the type: plates added per side from the bar until close to the working weight, or percentages of the working weight for a stack. '+((num(L.bar)||(typeOf(L.e)||{}).pct)&&num(L.work)?'Now: '+ladder(L)+'. ':'')):'The program gives this line no warm-up sets; the type still decides what the Add column shows.'));
   d.append(el('div','lab',grp?('Swap for another '+grp+' exercise'):'No muscle group set in the sheet'));
   const p=el('div','pick');Object.keys(data.ex).filter(n=>grp&&data.ex[n].grp===grp&&n!==cur).forEach(n=>{const b=el('button','btn sm',n);b.addEventListener('click',()=>doSwap(L,n,cyc()));p.append(b)});
   const q=el('div','pick'),inp=el('input'),go=el('button','btn sm','Use it'),un=el('button','btn sm','Back to the plan');
   inp.id='swapname'+L.i;inp.placeholder='Or type another exercise';inp.autocomplete='off';q.style.marginTop='6px';
   go.addEventListener('click',()=>{const v=inp.value.trim().toUpperCase();if(v)doSwap(L,v,cyc())});un.addEventListener('click',()=>doSwap(L,null,cyc()));
   q.append(inp,go,un);d.append(p,q);return d}
-function ladder(L){const a=[];let w=L.bar,n=0;while(num(L.work)&&w<=L.work-(data.set.gap||0)&&n<6){a.push(w);n++;const j=jumpAt(L,n);if(!num(j)||j<=0)break;w+=j}return a.concat(num(L.work)?[L.work+' (work)']:[]).join(' → ')}
+function typeSum(T){return (T.pct&&T.pct.length?' · warm-ups at '+T.pct.join('%, ')+'%':(T.jumps&&T.jumps.length?' · +'+T.jumps.join(', +')+(T.sides>1?' per side':''):''))+(T.inc>0?' · steps of '+T.inc:'')}
+function ladder(L){const TL=typeOf(L.e);if(TL&&TL.pct&&TL.pct.length&&num(L.work)){const q=TL.inc||10;return TL.pct.slice(0,L.wu).map(p=>Math.round(L.work*p/100/q)*q).concat([L.work+' (work)']).join(' → ')}const a=[];let w=L.bar,n=0;while(num(L.work)&&w<=L.work-(data.set.gap||0)&&n<6){a.push(w);n++;const j=jumpAt(L,n);if(!num(j)||j<=0)break;w+=j}return a.concat(num(L.work)?[L.work+' (work)']:[]).join(' → ')}
 function setLineJumps(L,a,b,step,cycle){const line=L.i,name=st.swap[line]||L.orig,e=data.ex[name]=data.ex[name]||{};
   if(step)e.step=step;
   if(cycle){st.lj=st.lj||{};delete st.lj[line];e.j1=a;e.j2=b}else{st.lj=st.lj||{};st.lj[line]={j1:a,j2:b}}
@@ -453,7 +458,7 @@ function setLineWt(L,v,cycle){const line=L.i,e=data.ex[L.orig]||{};clearChg(line
 function drawPrev(){const weeks=[...new Set(data.program.map(r=>String(r[0])))];if(!weeks.includes(pvWeek))pvWeek=String(st.week);
   $('pvw').textContent='Week '+pvWeek;const box=$('pvlist');box.replaceChildren();const R=data.set.round||5;let day=null;
   data.program.filter(r=>String(r[0])===pvWeek).forEach(r=>{if(r[1]!==day){day=r[1];box.append(el('div','g','Day '+day+' · '+r[2]))}
-    const e=data.ex[r[4]]||{},mult=XM(r[9]),pct=mult?null:(r[9]||r[8]),rm=data.rm[e.rm],w=(pct&&rm)?Math.round(rm*pct/R)*R:(num(e.work)?(mult?Math.round(e.work*mult/R)*R:e.work):null);
+    const e=data.ex[r[4]]||{},mult=XM(r[9]),pct=mult?null:(r[9]||r[8]),rm=data.rm[e.rm],T0=typeOf(e),w=(T0&&T0.none)?null:((pct&&rm)?roundFor(e,rm*pct):(num(e.work)?(mult?roundFor(e,e.work*mult):e.work):null));
     const row=el('div','pv');row.append(el('span',null,(r[3]?r[3]+': ':'')+(e.swap||r[4])),el('span',null,r[6]+' × '+maxReps(r[7])+(num(w)?' @ '+w:'')));box.append(row)});
   const i=weeks.indexOf(pvWeek);$('pvb').disabled=i<=0;$('pvn').disabled=i>=weeks.length-1}
 $('prev').addEventListener('click',()=>{const b=$('prevbox');b.classList.toggle('hide');if(!b.classList.contains('hide')){pvWeek=String(st.week);drawPrev()}});
